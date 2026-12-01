@@ -1,88 +1,178 @@
-Here is a possible readme script for GitHub in markdown code:
+# Taxi Fare Prediction
 
-# NYC Taxi Fare Prediction
-This project aims to predict the total fare for a taxi ride based on various features such as trip duration, distance traveled, number of passengers, etc. The data is obtained from the [Data Science Student Championship 2023 Hackathon on MachineHack](https://machinehack.com/hackathons/data_science_student_championship_2023/) and contains information about thousands of taxi trips.
+A machine learning and deep learning project for predicting taxi trip costs from journey duration, distance, passenger count, tips, additional fees and surge pricing. Built for the MachineHack Data Science Student Championship 2023, the project combines data cleaning, regression model evaluation and ensemble learning to generate total-fare predictions.
 
-## Data Description
-The data consists of the following features:
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-Regression-F7931E?logo=scikitlearn&logoColor=white) ![TensorFlow](https://img.shields.io/badge/TensorFlow-Neural%20Network-FF6F00?logo=tensorflow&logoColor=white) ![License](https://img.shields.io/badge/License-MIT-blue)
 
-- `trip_duration`: How long did the journey last? (in seconds)
-- `distance_traveled`: How far did the taxi travel? (in Km)
-- `num_of_passengers`: How many passengers were in the taxi?
-- `fare`: What's the base fare for the journey?
-- `tip`: How much did the driver receive in tips?
-- `miscellaneous_fees`: Were there any additional charges during the trip?
-- `total_fare`: The grand total for the ride (this is your prediction target!
-- `surge_applied`: Was there a surge pricing applied? Yes or no?
+[View notebook](Untitled-Copy4%20%28.16256%29-Copy2.ipynb) · [MachineHack competition](https://machinehack.com/hackathons/data_science_student_championship_2023/) · [License](LICENSE)
 
-## Data Preprocessing
-The following steps were taken to clean and prepare the data for modeling:
+## Project overview
 
-- Removed outliers and invalid values such as negative or zero fares, distances, or durations.
-- Imputed missing values with KNN Imputer depending on the feature.
-- Created new features such as `speed` from existing features.
-- Encoded categorical features such as `surge_applied` with one-hot encoding.
-- Scaled numerical features with standardization.
+The notebook trains models to estimate the **base fare** and reconstructs the final competition target:
 
-## Exploratory Data Analysis
-Some data visualizations were used to understand the data and its distribution. For example, here are some plots showing the relationship between different features and the target variable:
+`total_fare = predicted_base_fare + tip + miscellaneous_fees`
 
--FARE VS DISTANCE
-![Fare vs Distance](images/farevsdistance.png)
+It compares four conventional regressors and a dense neural network, then averages the predictions of random forest, XGBRF and the neural network.
 
--FARE VS DURATION
-![Fare vs Duration](images/farevsduration.png)
+## Dataset
 
-## Feature Selection
-Feature importance was visualized for different models to identify the most relevant features for predicting the total fare. For example, here are some plots showing the feature importance for XGBoostRF and Random Forest:
+The CSV files are included under [data/](data/).
 
--XGBOOSTRF
-![XGBoostRF Feature Importance](images/xgbrf_feature_importance.png)
+| Dataset | Records |
+| --- | ---: |
+| Original training data | 209,673 |
+| Training data after filtering | 205,167 |
+| Competition test data | 89,861 |
 
--RANDOM FOREST
-![Random Forest Feature Importance](images/rf_feature_importance.png)
+| Column | Description |
+| --- | --- |
+| trip_duration | Journey time in seconds |
+| distance_traveled | Distance in kilometers |
+| num_of_passengers | Passenger count |
+| fare | Base fare, the model's training target |
+| tip | Driver tip |
+| miscellaneous_fees | Additional trip charges |
+| total_fare | Final competition prediction target |
+| surge_applied | Binary surge indicator |
 
-## Model Building
-Several machine learning models were trained and evaluated on the data using cross-validation and hold-out validation. The models used were:
+Monetary values are described as INR in the notebook. The dataset's terms of use should be checked before redistribution.
 
-- XGBoostRF
-- Random Forest
-- Linear Regression
-- Decision Tree
-- Artificial Neural Network
+## Machine learning pipeline
 
-The metrics used to measure the performance of the models were R2 score and Root Mean Squared Log Error (RMSLE). The results are summarized in the table below:
+```mermaid
+flowchart TD
+    A[Trip CSV data] --> B[EDA and outlier analysis]
+    B --> C[Train filtering and test anomaly replacement]
+    C --> D[Distance and speed features for KNN imputation]
+    D --> E[Six model features and standardization]
+    E --> F[Random forest]
+    E --> G[XGBRF]
+    E --> H[Dense neural network]
+    F --> I[Equal-weight average: base fare]
+    G --> I
+    H --> I
+    I --> J[Add tips and miscellaneous fees]
+    J --> K[submission.csv: total fare]
+```
 
-| Model | R2 Score (Train) | R2 Score (Test) | RMSLE (Test) |
-|-------|------------------|-----------------|--------------|
-| XGBoostRF | 0.909 | 0.925 | 0.086 |
-| Random Forest | 0.907 | 0.922 | 0.086 |
-| Linear Regression | 0.868 | 0.887 | 0.130 |
-| Decision Tree | 0.892 | 0.909 | 0.095 |
-| Artificial Neural Network | - | 0.923 | 0.097 |
+- **Exploratory analysis:** Box plots, histograms, scatter plots, correlations and feature importance.
+- **Cleaning:** Remove selected extreme training records using distribution-based thresholds, trip-duration and speed rules. Replace selected test anomalies with missing values.
+- **Imputation:** Use a training-fitted KNNImputer with 10 neighbors to fill missing test features. Derived distance in meters and speed assist imputation and cleaning, but are excluded from the final predictors.
+- **Model inputs:** Duration, distance, passenger count, tip, miscellaneous fees and the existing binary surge indicator. No one-hot encoding is applied.
+- **Training:** An 80/20 split with random state 1, StandardScaler fitted on the training partition and GridSearchCV for conventional models.
+- **Final prediction:** Equal-weight averaging of three models followed by fee addition and CSV export.
 
-The best performing model was XGBoostRF, followed by Random Forest.
+## Exploratory data analysis
 
-## Model Tuning
-Hyperparameter tuning was performed on every models using GridSearchCV to find the optimal parameters that would improve the model performance. The tuned models achieved slightly better results than the default models.
+### Fare versus distance and duration
 
-## Model Ensembling
-An ensemble averaging model was created by combining the predictions of XGBoost and Random Forest models with equal weights. The ensemble model achieved a slightly better result than any individual model, as shown in the table below:
+![Fare versus distance](images/farevsdistance.png)
 
-| Model | R2 Score (Train) | R2 Score (Test) | RMSLE (Test) |
-|-------|------------------|-----------------|--------------|
-| Ensemble Model | - | 0.930 | 0.084 |
+![Fare versus duration](images/farevsduration.png)
 
-![Model_Comparison](images/modelcomparison.png)
+### Feature importance
 
-## Conclusion
-The project demonstrated the use of different machine learning algorithms and data preprocessing techniques to predict the total fare for a taxi ride. The best performing model was ensemble model, followed by XGBOOSTRF and ANN. The final score achieved on the test data was 0.16256. The project also showed the importance of feature engineering, feature selection, and hyperparameter tuning to improve the model performance.
+| Random forest | XGBRF |
+| --- | --- |
+| ![Random forest feature importance](images/rf_feature_importance.png) | ![XGBRF feature importance](images/xgbrf_feature_importance.png) |
 
-## Future Work
-Some possible improvements and extensions for this project are:
+## Model evaluation
 
-- Use more advanced feature engineering techniques such as polynomial features, interaction terms, or feature extraction.
-- Use more advanced models such as LightGBM, CatBoost, or Stacking.
-- Use more advanced hyperparameter tuning techniques such as Bayesian Optimization, Random Search, or Genetic Algorithms.
-- Use more advanced ensemble techniques such as weighted averaging, voting, or blending.
-- Use more advanced evaluation metrics such as Mean Absolute Error, Mean Squared Error, or Mean Absolute Percentage Error.
+Saved notebook outputs, rounded to four decimal places. All holdout metrics below refer to **base fare**, not the reconstructed total fare.
+
+| Model | Best mean CV R² | Holdout R² | Holdout RMSLE |
+| --- | ---: | ---: | ---: |
+| Linear regression | 0.8689 | 0.8878 | 0.1303 |
+| Decision tree | 0.8927 | 0.9099 | 0.0954 |
+| Random forest | 0.9070 | 0.9226 | 0.0867 |
+| XGBRF (XGBoost random forest) | **0.9091** | 0.9257 | 0.0865 |
+| Dense neural network | — | 0.9230 | 0.0973 |
+| **Three-model averaging ensemble** | — | **0.9304** | **0.0841** |
+
+R² is a regression score, not classification accuracy. Lower RMSLE is better. The ensemble achieved the strongest recorded holdout results. XGBRF is the random forest variant of XGBoost, not the standard boosted-tree XGBRegressor.
+
+The previous README reported a competition score of **0.16256**; it has not been independently verified and should not be confused with the local base-fare RMSLE.
+
+![Original model comparison plot](images/modelcomparison.png)
+
+The plot is a historical notebook artifact; the table above is the authoritative description of the saved metrics. In particular, the ANN has no separate cross-validation score.
+
+## Neural network architecture
+
+| Layer | Units | Activation |
+| --- | ---: | --- |
+| Input features | 6 | — |
+| Dense 1 | 100 | ReLU |
+| Dense 2 | 80 | ReLU |
+| Dense 3 | 50 | ReLU |
+| Dense 4 | 40 | ReLU |
+| Dense 5 | 20 | ReLU |
+| Dense 6 | 10 | ReLU |
+| Output | 1 | Linear |
+
+Training uses Adam, mean squared error loss, batch size 64, up to 100 epochs and early stopping with patience 5 and restored best weights. The ANN uses the holdout partition for early stopping, so its reported holdout score is not an independent final test.
+
+## Technology stack
+
+| Area | Tools |
+| --- | --- |
+| Language and environment | Python (original notebook: 3.10.9), Jupyter |
+| Data analysis | pandas, NumPy |
+| Visualization | Matplotlib, Seaborn, Plotly |
+| Machine learning | scikit-learn, XGBoost |
+| Deep learning | TensorFlow, Keras |
+
+## Getting started
+
+```bash
+git clone https://github.com/yashxag/taxi_fare_prediction.git
+cd taxi_fare_prediction
+python -m venv .venv
+```
+
+Activate the environment (`source .venv/bin/activate` on Linux/macOS or `.venv\Scripts\activate` on Windows), then install the imported dependencies:
+
+```bash
+python -m pip install notebook pandas numpy matplotlib seaborn plotly scikit-learn xgboost tensorflow
+jupyter notebook
+```
+
+Open `Untitled-Copy4 (.16256)-Copy2.ipynb`. The original notebook expects CSV files in its working directory; either copy the three CSV files from `data/` to a separate working directory alongside the notebook, or adjust the three read paths to use `data/train.csv`, `data/test.csv` and `data/submission.csv`.
+
+Run cells in order. The final cell writes `submission.csv` with 89,861 predicted total fares when using the included dataset. Use a separate output location to avoid overwriting existing data. Dependency installation is a guide rather than a tested, pinned environment; full training and KNN imputation can be computationally expensive.
+
+## Repository structure
+
+```text
+taxi_fare_prediction/
+├── Untitled-Copy4 (.16256)-Copy2.ipynb
+├── data/
+│   ├── train.csv
+│   ├── test.csv
+│   └── submission.csv
+├── images/
+│   ├── farevsdistance.png
+│   ├── farevsduration.png
+│   ├── modelcomparison.png
+│   ├── rf_feature_importance.png
+│   └── xgbrf_feature_importance.png
+├── LICENSE
+└── README.md
+```
+
+## Limitations and improvements
+
+- Evaluate reconstructed total fare with the competition metric, not only base fare on a filtered holdout. Assess performance on unusual trips as well as typical journeys.
+- Outlier thresholds and filtering are established before the holdout split, including target-fare filtering. Fit preprocessing on training folds and evaluate on a representative untouched test partition.
+- The ANN reuses the holdout set for early stopping; reserve a separate final evaluation split.
+- Tips and fees are known in the competition dataset but may not be available when estimating a ride before it happens. This is not a pre-trip production fare estimator.
+- Scaling occurs before cross-validation; move it inside a pipeline. The random forest and XGBRF grids each contain only one parameter combination, so they are not broad hyperparameter searches.
+- Use nonnegative prediction constraints consistently, pin dependency versions, set random seeds and add tests. Some zero-fare and zero-passenger rows remain after training filtering.
+- KNN imputation on a large dataset can be expensive and distance calculations are sensitive to feature scales. Benchmark alternatives.
+- Separate reusable preprocessing, training and inference scripts and export the trained models for deployment.
+
+The notebook source and saved outputs were reviewed for documentation. Models were not retrained and no application code or datasets were modified.
+
+## License
+
+The project software is licensed under the [MIT License](LICENSE). Third-party competition data may be subject to separate terms.
